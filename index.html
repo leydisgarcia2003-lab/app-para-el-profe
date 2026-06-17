@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Panel del Profesor - El Bosque del Saber</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #fff5f5; padding: 25px; color: #333; }
+        .container { max-width: 850px; margin: 0 auto; background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); border-top: 8px solid #d32f2f; }
+        h1 { color: #c62828; margin-top: 0; }
+        .student-table { width: 100%; border-collapse: collapse; margin-top: 15px; text-align: left; }
+        .student-table th, .student-table td { padding: 12px; border-bottom: 1px solid #ddd; }
+        .student-table th { background-color: #f5f5f5; }
+        .btn-action { background: #ff9800; padding: 8px 15px; font-size: 14px; border: none; color: white; border-radius: 6px; font-weight: bold; cursor: pointer; transition: 0.2s; }
+        .btn-action.active { background: #4caf50; }
+        .btn-clear { background: #757575; color: white; padding: 8px 15px; border: none; border-radius: 6px; font-size: 12px; margin-top: 30px; cursor: pointer; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>👨‍🏫 Panel de Control del Profesor</h1>
+        <p>Los estudiantes que se registren en este navegador aparecerán aquí al segundo de forma automática.</p>
+        
+        <table class="student-table">
+            <thead>
+                <tr>
+                    <th>Estudiante</th>
+                    <th>Gotas Gastadas</th>
+                    <th>Estado del Árbol</th>
+                    <th>Acción</th>
+                </tr>
+            </thead>
+            <tbody id="lista-profesor-body">
+                </tbody>
+        </table>
+
+        <button class="btn-clear" onclick="reiniciarSalon()">🔄 Reiniciar Salón (Borrar Alumnos)</button>
+    </div>
+
+    <script>
+        function actualizarPanelProfesor() {
+            const tbody = document.getElementById('lista-profesor-body');
+            tbody.innerHTML = "";
+            let hayAlumnos = false;
+
+            for (let i = 0; i < localStorage.length; i++) {
+                let clave = localStorage.key(i);
+                if (clave.startsWith("bosque_")) {
+                    hayAlumnos = true;
+                    let alumno = JSON.parse(localStorage.getItem(clave));
+                    let fila = document.createElement('tr');
+                    
+                    let textoBoton = alumno.permitido ? "🔒 Quitar Permiso" : "🔑 Habilitar Participación";
+                    let claseBoton = alumno.permitido ? "btn-action active" : "btn-action";
+
+                    fila.innerHTML = `
+                        <td><strong>${alumno.nombre}</strong></td>
+                        <td>💧 ${alumno.gotas} gastadas</td>
+                        <td>🌳 Nivel ${alumno.nivel}</td>
+                        <td>
+                            <button class="${claseBoton}" onclick="conmutarPermiso('${clave}')">
+                                ${textoBoton}
+                            </button>
+                        </td>
+                    `;
+                    tbody.appendChild(fila);
+                }
+            }
+
+            if (!hayAlumnos) {
+                tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; color:#999; padding:20px;">Esperando que los estudiantes se registren en su página...</td></tr>`;
+            }
+        }
+
+        function conmutarPermiso(clave) {
+            let datos = JSON.parse(localStorage.getItem(clave));
+            datos.permitido = !datos.permitido;
+            localStorage.setItem(clave, JSON.stringify(datos));
+            actualizarPanelProfesor();
+        }
+
+        function reiniciarSalon() {
+            if (confirm("¿Seguro que quieres borrar a todos los estudiantes registrados de la lista?")) {
+                let paraBorrar = [];
+                for (let i = 0; i < localStorage.length; i++) {
+                    if (localStorage.key(i).startsWith("bosque_")) {
+                        paraBorrar.push(localStorage.key(i));
+                    }
+                }
+                paraBorrar.forEach(k => localStorage.removeItem(k));
+                actualizarPanelProfesor();
+            }
+        }
+
+        // Revisa cambios en tiempo real cada 1 segundo
+        setInterval(actualizarPanelProfesor, 1000);
+        actualizarPanelProfesor();
+    </script>
+</body>
+</html>
